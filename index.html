@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FileSure — Company Filings Story</title>
+    <meta
+      name="description"
+      content="Turns raw corporate filings JSON into a clear year-by-year story with automated anomaly detection and audit transparency."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#top" id="top">
+          <span class="brand-mark" aria-hidden="true">FS</span>
+          <span class="brand-text">
+            <strong>FileSure</strong>
+            <span>Company Story &amp; Filing Audit</span>
+          </span>
+        </a>
+        <div class="topbar-actions">
+          <span id="sourceLabel" class="source-pill" title="Currently loaded dataset">Loading…</span>
+          <button type="button" class="btn btn-primary btn-sm" data-action="open-loader">
+            Load / Test JSON
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="appRoot" class="container" aria-live="polite">
+      <section class="state-card">
+        <p>Analyzing corporate filings…</p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Built for the FileSure take-home project. All raw records are preserved without silent modification.</span>
+      <span>Default view: <strong>As-filed</strong> (strict audit mode).</span>
+    </footer>
+
+    <!-- JSON Loader & Edge-Case Tester Modal -->
+    <div id="loaderModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="loaderTitle">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="loaderTitle">Load or Test Filings JSON</h2>
+          <button type="button" class="btn btn-sm" data-action="close-loader" aria-label="Close dialog">Close</button>
+        </div>
+        <div class="modal-body">
+          <p class="panel-sub" style="margin:0">
+            Upload a <code>.json</code> file, paste raw JSON, or try an edge-case preset to see how the page handles empty, broken, or very large inputs.
+          </p>
+          <div class="preset-group" role="group" aria-label="Test presets">
+            <button type="button" class="btn btn-sm" data-action="load-default">Sample (Tarangini)</button>
+            <button type="button" class="btn btn-sm" data-preset="empty">Empty JSON</button>
+            <button type="button" class="btn btn-sm" data-preset="broken">Corrupted Rows</button>
+            <button type="button" class="btn btn-sm" data-preset="syntax">Broken Syntax</button>
+            <button type="button" class="btn btn-sm" data-preset="stress">500 Filings</button>
+            <button type="button" class="btn btn-sm" data-preset="long">Long Names</button>
+          </div>
+          <label class="btn btn-secondary btn-sm" style="align-self:flex-start">
+            Choose .json file
+            <input id="fileUploadInput" type="file" accept=".json,application/json" hidden />
+          </label>
+          <textarea
+            id="rawJsonInput"
+            class="json-textarea"
+            placeholder='{ "company": "...", "filings": [ ... ] }'
+            aria-label="Paste filings JSON"
+          ></textarea>
+        </div>
+        <div class="modal-footer">
+          <span class="panel-sub" style="margin:0">Runs 100% locally in your browser.</span>
+          <button type="button" class="btn btn-primary" data-action="apply-json">Analyze JSON</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Raw Filing Inspector Modal -->
+    <div id="inspectorModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="inspectorTitle">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="inspectorTitle">Raw Filing</h2>
+          <button type="button" class="btn btn-sm" data-action="close-inspector" aria-label="Close inspector">Close</button>
+        </div>
+        <div class="modal-body" id="inspectorBody"></div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
