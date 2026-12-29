@@ -1,12 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FileSure — Company Filings Story</title>
+    <title>FileSure — Corporate Filing Dossier</title>
     <meta
       name="description"
-      content="Turns raw corporate filings JSON into a clear year-by-year story with automated anomaly detection and audit transparency."
+      content="Archival financial dossier turning raw corporate filings JSON into a clear year-by-year story with automated anomaly detection."
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('filesure-theme');
+          var theme = saved || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.dataset.theme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
+      rel="stylesheet"
     />
     <link rel="stylesheet" href="./styles.css" />
   </head>
@@ -17,27 +32,43 @@
           <span class="brand-mark" aria-hidden="true">FS</span>
           <span class="brand-text">
             <strong>FileSure</strong>
-            <span>Company Story &amp; Filing Audit</span>
+            <span>Corporate Filing Dossier</span>
           </span>
         </a>
         <div class="topbar-actions">
           <span id="sourceLabel" class="source-pill" title="Currently loaded dataset">Loading…</span>
+          <button type="button" class="icon-btn" id="themeToggle" data-action="toggle-theme" aria-label="Switch color theme" title="Toggle light / dark mode">
+            <span id="themeIcon" aria-hidden="true"></span>
+            <span id="themeLabel" class="btn-label-desktop">Dark</span>
+          </button>
+          <button type="button" class="icon-btn" data-action="print-dossier" aria-label="Print or save PDF dossier" title="Print / Save PDF">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span class="btn-label-desktop">Print</span>
+          </button>
           <button type="button" class="btn btn-primary btn-sm" data-action="open-loader">
-            Load / Test JSON
+            Load JSON
           </button>
         </div>
       </div>
     </header>
 
+    <nav class="jump-nav" aria-label="Dossier sections">
+      <a href="#top"><span class="nav-num">01</span>Brief</a>
+      <a href="#financials-section"><span class="nav-num">02</span>Financials</a>
+      <a href="#issues-section"><span class="nav-num">03</span>Audit Flags</a>
+      <a href="#timeline-section"><span class="nav-num">04</span>Timeline</a>
+      <a href="#ledger-section"><span class="nav-num">05</span>Ledger</a>
+    </nav>
+
     <main id="appRoot" class="container" aria-live="polite">
       <section class="state-card">
-        <p>Analyzing corporate filings…</p>
+        <p>Preparing corporate filing dossier…</p>
       </section>
     </main>
 
     <footer class="footer">
-      <span>Built for the FileSure take-home project. All raw records are preserved without silent modification.</span>
-      <span>Default view: <strong>As-filed</strong> (strict audit mode).</span>
+      <span>FileSure Take-Home · Source filings preserved unaltered</span>
+      <span>Default mode: As-filed · Strict audit</span>
     </footer>
 
     <!-- JSON Loader & Edge-Case Tester Modal -->
@@ -49,7 +80,7 @@
         </div>
         <div class="modal-body">
           <p class="panel-sub" style="margin:0">
-            Upload a <code>.json</code> file, paste raw JSON, or try an edge-case preset to see how the page handles empty, broken, or very large inputs.
+            Upload a <code>.json</code> file, paste raw JSON, or try an edge-case preset to inspect empty, malformed, long-text, or 500-filing datasets.
           </p>
           <div class="preset-group" role="group" aria-label="Test presets">
             <button type="button" class="btn btn-sm" data-action="load-default">Sample (Tarangini)</button>
@@ -71,7 +102,7 @@
           ></textarea>
         </div>
         <div class="modal-footer">
-          <span class="panel-sub" style="margin:0">Runs 100% locally in your browser.</span>
+          <span class="panel-sub" style="margin:0">Processed locally in your browser.</span>
           <button type="button" class="btn btn-primary" data-action="apply-json">Analyze JSON</button>
         </div>
       </div>
@@ -82,7 +113,10 @@
       <div class="modal-card">
         <div class="modal-head">
           <h2 id="inspectorTitle">Raw Filing</h2>
-          <button type="button" class="btn btn-sm" data-action="close-inspector" aria-label="Close inspector">Close</button>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="btn btn-sm" id="copyJsonBtn" data-action="copy-json">Copy JSON</button>
+            <button type="button" class="btn btn-sm" data-action="close-inspector" aria-label="Close inspector">Close</button>
+          </div>
         </div>
         <div class="modal-body" id="inspectorBody"></div>
       </div>

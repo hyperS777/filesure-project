@@ -121,28 +121,40 @@ export function renderAppContent(analysis, state) {
   const pageSlice = filteredRecords.slice(pageStart, pageStart + ledgerPageSize);
 
   return `
-    ${analysis.datasetNote ? `<div class="sample-banner" role="note">${escapeHtml(analysis.datasetNote)}</div>` : ''}
+    ${analysis.datasetNote ? `
+      <div class="sample-banner" role="note">
+        <span>${escapeHtml(analysis.datasetNote)}</span>
+        <span class="mode-seal">${viewMode === 'adjusted' ? 'Adjusted Preview' : 'As-Filed Audit'}</span>
+      </div>
+    ` : ''}
 
     <section class="company-hero">
       <div class="hero-main">
-        <div class="hero-kicker">Company Brief · ${analysis.totalRawRows} Raw Filings · ${analysis.activeCount} Active</div>
+        <div class="hero-kicker">
+          <span>Dossier No. ${escapeHtml(analysis.incorporation?.id || 'FS-01')}</span>
+          <span>·</span>
+          <span>${analysis.totalRawRows} Raw Filings</span>
+          <span>·</span>
+          <span>${analysis.activeCount} Active</span>
+          ${analysis.duplicatesRemovedCount ? `<span>· ${analysis.duplicatesRemovedCount} Duplicate Removed</span>` : ''}
+        </div>
         <h1 class="company-name">${escapeHtml(analysis.company)}</h1>
         <p class="story-lead">${escapeHtml(storyText)}</p>
         <div class="hero-meta">
           ${analysis.incorporation ? `<span>Incorporated <strong>${escapeHtml(formatReadableDate(analysis.incorporation.filedIso || analysis.incorporation.filedRaw))}</strong></span>` : ''}
-          <span>Active directors: <strong>${escapeHtml(directorSummary)}</strong></span>
+          <span>Board: <strong>${escapeHtml(directorSummary)}</strong></span>
           ${analysis.latestShareholders !== null ? `<span>Shareholders: <strong>${analysis.latestShareholders}</strong> <small>(FY ${escapeHtml(analysis.latestShareholdersFy)})</small></span>` : ''}
         </div>
       </div>
 
       <div class="kpi-grid">
         <div class="kpi-card">
-          <span class="kpi-label">Latest Revenue ${latest ? `(FY ${escapeHtml(latest.fy)})` : ''}</span>
+          <span class="kpi-label">Revenue ${latest ? `· FY ${escapeHtml(latest.fy)}` : ''}</span>
           <strong class="kpi-value">${escapeHtml(formatMoney(latestVals.rev, displayUnit))}</strong>
-          <span class="kpi-sub">${latest?.record?.flags.includes('revised') ? 'Revised filing' : 'From latest Accounts'}</span>
+          <span class="kpi-sub">${latest?.record?.flags.includes('revised') ? 'Revised filing' : 'Latest Accounts'}</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Latest Net Profit</span>
+          <span class="kpi-label">Net Profit</span>
           <strong class="kpi-value ${latestVals.prof !== null && latestVals.prof < 0 ? 'text-loss' : 'text-profit'}">${escapeHtml(formatMoney(latestVals.prof, displayUnit))}</strong>
           <span class="kpi-sub">${latestMargin !== null ? `${latestMargin.toFixed(1)}% net margin` : 'Margin unavailable'}</span>
         </div>
@@ -152,7 +164,7 @@ export function renderAppContent(analysis, state) {
           <span class="kpi-sub">${analysis.initialCapitalInr !== null ? `${escapeHtml(formatMoney(analysis.initialCapitalInr, displayUnit))} init + ${escapeHtml(formatMoney(analysis.totalCapitalRaisedInr, displayUnit))} allotted` : 'From share filings'}</span>
         </div>
         <div class="kpi-card ${analysis.severityCounts.critical > 0 ? 'kpi-alert' : ''}">
-          <span class="kpi-label">Data Issues Found</span>
+          <span class="kpi-label">Audit Flags</span>
           <strong class="kpi-value">${analysis.issues.length}</strong>
           <span class="kpi-sub">${analysis.severityCounts.critical} critical · ${analysis.severityCounts.warning} check · ${analysis.severityCounts.info} note</span>
         </div>
@@ -162,13 +174,14 @@ export function renderAppContent(analysis, state) {
     <section class="panel" id="financials-section">
       <div class="panel-head">
         <div>
+          <div class="section-eyebrow">Section 02</div>
           <h2>Revenue &amp; Profit, Year by Year</h2>
-          <p class="panel-sub">Tap or hover any year to inspect exact figures and raw filing details.</p>
+          <p class="panel-sub">Select any year (or press ← / → arrow keys) to inspect exact figures and raw filing metadata.</p>
         </div>
         <div class="controls-bar">
           ${hasSuspectUnit ? `
             <div class="segmented" role="group" aria-label="FY 2023-24 unit interpretation">
-              <button class="seg-btn ${viewMode === 'as-filed' ? 'active' : ''}" data-view="as-filed">As-filed (default)</button>
+              <button class="seg-btn ${viewMode === 'as-filed' ? 'active' : ''}" data-view="as-filed">As-filed</button>
               <button class="seg-btn ${viewMode === 'adjusted' ? 'active' : ''}" data-view="adjusted">If unit = crores</button>
             </div>
           ` : ''}
@@ -180,43 +193,69 @@ export function renderAppContent(analysis, state) {
         </div>
       </div>
 
-      ${hasSuspectUnit && viewMode === 'as-filed' ? `
-        <div class="inline-callout callout-amber">
-          <strong>Heads up on a probable unit typo:</strong> One filing is labeled <em>"lakhs"</em> right between much larger years, causing an apparent drop and rebound. It is shown <strong>as-filed</strong> below so no data is altered silently.
-          <button class="link-btn" data-view="adjusted">Preview as crores →</button>
-        </div>
-      ` : ''}
-      ${hasSuspectUnit && viewMode === 'adjusted' ? `
-        <div class="inline-callout callout-blue">
-          <strong>Adjusted preview active:</strong> The flagged filing is temporarily scaled from <em>lakhs</em> to <em>crores</em> (100×) to show the likely underlying trend. Always verify against the original signed balance sheet.
-          <button class="link-btn" data-view="as-filed">Return to as-filed</button>
-        </div>
-      ` : ''}
+      <div class="sheet">
+        ${(() => {
+          const suspect = analysis.annualSeries.find((s) => s.suspectUnit);
+          if (!suspect) return '';
+          const rawStr = `${formatMoney(suspect.asFiledRevenueInr, displayUnit)} rev`;
+          const adjStr = `${formatMoney(suspect.adjustedRevenueInr, displayUnit)} rev`;
+          if (viewMode === 'as-filed') {
+            return `
+              <div class="inline-callout callout-amber">
+                <div>
+                  <strong>Probable unit typo in FY ${escapeHtml(suspect.fy)} (<code>${escapeHtml(suspect.record.id)}</code>):</strong> labeled <em>"${escapeHtml(suspect.record.unitRaw)}"</em> between much larger years. Shown <strong>as-filed</strong> so source data is never altered silently.
+                  <button class="link-btn" data-view="adjusted">Preview as crores →</button>
+                </div>
+                <div class="compare-pills">
+                  <span class="compare-chip"><strong>As-filed:</strong> ${escapeHtml(rawStr)}</span>
+                  <span>vs</span>
+                  <span class="compare-chip"><strong>If crores:</strong> ${escapeHtml(adjStr)}</span>
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="inline-callout callout-blue">
+              <div>
+                <strong>Adjusted preview active (FY ${escapeHtml(suspect.fy)}):</strong> scaled 100× from <em>"${escapeHtml(suspect.record.unitRaw)}"</em> to <em>crores</em>. Always verify against the signed balance sheet.
+                <button class="link-btn" data-view="as-filed">Return to as-filed</button>
+              </div>
+              <div class="compare-pills">
+                <span class="compare-chip"><strong>Showing:</strong> ${escapeHtml(adjStr)}</span>
+              </div>
+            </div>
+          `;
+        })()}
 
-      <div class="legend">
-        <span><i class="swatch swatch-rev"></i>Revenue</span>
-        <span><i class="swatch swatch-prof"></i>Profit</span>
-        <span><i class="swatch swatch-loss"></i>Loss</span>
-        <span><i class="swatch swatch-gap"></i>Missing year</span>
-        <span><i class="swatch swatch-suspect"></i>Suspect unit (?/~)</span>
-        <span><i class="swatch swatch-rev-badge"></i>Revised (R)</span>
-      </div>
-
-      ${renderRevenueProfitChart(analysis, { viewMode, displayUnit, selectedFy: state.selectedFy })}
-      ${renderSelectedYearDetail(analysis, state)}
-
-      <div class="subchart-block">
-        <div class="subchart-head">
-          <h3>Net Profit Margin % (Raw Ratio Check)</h3>
-          <p class="panel-sub">Because profit ÷ revenue cancels out any 100× unit error, margin continuity helps spot mislabeled units instantly.</p>
+        <div class="legend">
+          <span><i class="swatch swatch-rev"></i>Revenue</span>
+          <span><i class="swatch swatch-prof"></i>Profit</span>
+          <span><i class="swatch swatch-loss"></i>Loss</span>
+          <span><i class="swatch swatch-gap"></i>Missing year</span>
+          <span><i class="swatch swatch-suspect"></i>Suspect unit (?/~)</span>
+          <span><i class="swatch swatch-rev-badge"></i>Revised (R)</span>
         </div>
-        ${renderMarginChart(analysis, { selectedFy: state.selectedFy })}
+
+        ${renderRevenueProfitChart(analysis, { viewMode, displayUnit, selectedFy: state.selectedFy })}
+        ${renderSelectedYearDetail(analysis, state)}
+
+        <div class="subchart-block">
+          <div class="panel-head" style="align-items:center">
+            <div>
+              <h3>Net Profit Margin % (Raw Ratio Check)</h3>
+              <p class="panel-sub">Because profit ÷ revenue cancels any 100× unit error, margin continuity exposes mislabeled units immediately.</p>
+            </div>
+            <span class="chart-hint">Ratio invariant to unit scale</span>
+          </div>
+          ${renderMarginChart(analysis, { selectedFy: state.selectedFy })}
+        </div>
       </div>
     </section>
 
     <section class="panel" id="issues-section">
       <div class="panel-head">
         <div>
+          <div class="section-eyebrow">Section 03</div>
           <h2>Problems Found &amp; How We Handled Them</h2>
           <p class="panel-sub">Every anomaly detected automatically without hiding or silently editing source records.</p>
         </div>
@@ -279,6 +318,7 @@ export function renderAppContent(analysis, state) {
     <section class="panel" id="timeline-section">
       <div class="panel-head">
         <div>
+          <div class="section-eyebrow">Section 04</div>
           <h2>Company Story, Year by Year</h2>
           <p class="panel-sub">Financials, capital raises, loans, board changes, and compliance gaps in one view.</p>
         </div>
@@ -318,6 +358,7 @@ export function renderAppContent(analysis, state) {
     <section class="panel" id="ledger-section">
       <div class="panel-head">
         <div>
+          <div class="section-eyebrow">Section 05</div>
           <h2>Full Filings Audit Ledger</h2>
           <p class="panel-sub">Showing ${filteredRecords.length === 0 ? 0 : pageStart + 1}–${Math.min(pageStart + ledgerPageSize, filteredRecords.length)} of ${filteredRecords.length} rows (click any row to inspect raw JSON).</p>
         </div>

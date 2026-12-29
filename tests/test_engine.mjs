@@ -132,6 +132,8 @@ test('Narrative & SVG rendering succeed in both modes', () => {
   const marginHtml = renderMarginChart(analysis, { selectedFy: '2023-24' });
   assert.ok(chartHtml.includes('<svg'));
   assert.ok(chartHtml.includes('gapHatch'));
+  assert.ok(chartHtml.includes('var(--rev)'));
+  assert.ok(chartHtml.includes('bar-val-text'));
   assert.ok(marginHtml.includes('<polyline'));
 
   const pageHtml = renderAppContent(analysis, {

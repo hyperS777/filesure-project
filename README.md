@@ -48,7 +48,7 @@ All uploaded text is escaped before rendering to prevent XSS.
 
 ## Architecture
 
-Zero-build static ES modules — deploys directly to **GitHub Pages** with no bundler or `node_modules` needed:
+Zero-build static ES modules styled as an **archival financial broadsheet / corporate filing dossier** (warm rag paper light mode + obsidian desk dark mode, serif headings + tabular monospace figures, hairline rules, oxblood/forest/brass seal palette, print-ready `@media print` stylesheet, and keyboard `←`/`→` year navigation) — deploys directly to **GitHub Pages** with no bundler or `node_modules` needed:
 
 ```text
 .
